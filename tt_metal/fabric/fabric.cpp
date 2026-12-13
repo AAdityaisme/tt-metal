@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <tt_stl/fmt.hpp>
+#include <enchantum/enchantum.hpp>
+#include <tt-logger/tt-logger.hpp>
 #include <cstdint>
 #include <tt-metalium/vocabulary/core_coord.hpp>
 #include "erisc_datamover_builder.hpp"
@@ -615,18 +617,38 @@ void SetFabricConfig(
     FabricConfig fabric_config,
     FabricReliabilityMode reliability_mode,
     std::optional<uint8_t> num_routing_planes,
-    FabricTensixConfig fabric_tensix_config,
-    FabricUDMMode fabric_udm_mode,
     FabricManagerMode fabric_manager,
     FabricRouterConfig router_config) {
     tt::tt_metal::MetalContext::instance().set_fabric_config(
         fabric_config,
         reliability_mode,
         num_routing_planes,
-        fabric_tensix_config,
-        fabric_udm_mode,
+        FabricTensixConfig::DISABLED,
         fabric_manager,
         router_config);
+}
+
+void SetFabricConfig(
+    FabricConfig fabric_config,
+    FabricReliabilityMode reliability_mode,
+    std::optional<uint8_t> num_routing_planes,
+    FabricTensixConfig fabric_tensix_config,
+    FabricUDMMode fabric_udm_mode,
+    FabricManagerMode fabric_manager,
+    FabricRouterConfig router_config) {
+    TT_FATAL(
+        fabric_udm_mode == FabricUDMMode::DISABLED,
+        "FabricUDMMode {} is not supported: Unified Datamovement mode has been removed",
+        static_cast<uint32_t>(fabric_udm_mode));
+    if (fabric_tensix_config != FabricTensixConfig::DISABLED) {
+        log_warning(
+            tt::LogFabric,
+            "SetFabricConfig with FabricTensixConfig::{} is deprecated and will be removed: the fabric's Tensix "
+            "extension is going away. Use the SetFabricConfig overload without the Tensix and UDM arguments.",
+            enchantum::to_string(fabric_tensix_config));
+    }
+    tt::tt_metal::MetalContext::instance().set_fabric_config(
+        fabric_config, reliability_mode, num_routing_planes, fabric_tensix_config, fabric_manager, router_config);
 }
 
 namespace {

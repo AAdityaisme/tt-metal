@@ -21,12 +21,19 @@ using MeshDevice = tt::tt_metal::distributed::MeshDevice;
 // Build a cluster/arch-aware DispatchCoreConfig. Any field left unspecified is resolved from
 // the active cluster/arch:
 //   type:  ETH for N300/T3K/N300_2x2 clusters; otherwise WORKER.
-//   axis:  Blackhole without fabric tensix MUX -> COL; otherwise ROW.
-// Throws if type == ETH and axis == COL, or if axis == ROW on Blackhole without fabric tensix MUX.
+//   axis:  Blackhole -> COL; otherwise ROW.
+// Throws if type == ETH and axis == COL, or if axis == ROW on Blackhole.
 tt::tt_metal::DispatchCoreConfig create_cluster_aware_dispatch_config(
     std::optional<tt::tt_metal::DispatchCoreType> type = std::nullopt,
-    std::optional<tt::tt_metal::DispatchCoreAxis> axis = std::nullopt,
-    tt::tt_fabric::FabricTensixConfig fabric_tensix_config = tt::tt_fabric::FabricTensixConfig::DISABLED);
+    std::optional<tt::tt_metal::DispatchCoreAxis> axis = std::nullopt);
+
+// Deprecated overload with the fabric Tensix-extension knob; will be removed. Use the overload above. With
+// FabricTensixConfig::MUX the default axis is ROW on Blackhole too, and ROW is allowed there; MUX logs a deprecation
+// warning at runtime, DISABLED is silent.
+tt::tt_metal::DispatchCoreConfig create_cluster_aware_dispatch_config(
+    std::optional<tt::tt_metal::DispatchCoreType> type,
+    std::optional<tt::tt_metal::DispatchCoreAxis> axis,
+    tt::tt_fabric::FabricTensixConfig fabric_tensix_config);
 
 std::shared_ptr<MeshDevice> open_mesh_device(
     int device_id,
